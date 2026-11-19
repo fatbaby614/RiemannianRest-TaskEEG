@@ -1,0 +1,11 @@
+# Whitelist: track only the code directory, README, and license.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/code
+
+# Exclusions inside code/
+__pycache__/
+outputs/
+*.log

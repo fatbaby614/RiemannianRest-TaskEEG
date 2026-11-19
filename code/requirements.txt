@@ -1,0 +1,14 @@
+# HBN-课题2 依赖列表
+# Python 3.10+（推荐 3.13，工作站已验证）
+numpy>=1.23,<3.0
+scipy>=1.10,<2.0
+pandas>=2.0,<3.0
+scikit-learn>=1.3,<2.0
+matplotlib>=3.7,<4.0
+seaborn>=0.13,<1.0
+pyriemann>=0.4,<1.0          # SPD 协方差 + 黎曼距离
+mne>=1.5,<2.0                # EEG 处理 + plot_topomap
+mne-icalabel>=0.4,<1.0       # ICA 解释方差
+statsmodels>=0.14,<1.0       # GLMGam for H1 GAM analysis
+pingouin>=0.5.4,<1.0         # partial_corr / ICC
+pygam>=0.9,<1.0              # alternative GAM backend
