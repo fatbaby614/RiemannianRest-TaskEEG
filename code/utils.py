@@ -452,13 +452,24 @@ def compute_partial_corr(x: np.ndarray, y: np.ndarray, covars: np.ndarray):
         r = pg.partial_corr(df, x="x", y="y", covar=[f"c{i}" for i in range(covars.shape[1])])
         return float(r["r"].iloc[0]), float(r["p-val"].iloc[0])
     except Exception:
-        # 残差化后 Pearson
+        # 残差化后 t 检验：自由度扣协变量数（df = n - k - 2，与 pingouin 一致）。
+        # 修订（2026-12-09，执行清单 2.2）：旧版直接 pearsonr（df = n-2，未扣 k）。
         from numpy.linalg import lstsq
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        covars = np.asarray(covars, dtype=float)
+        if covars.ndim == 1:
+            covars = covars.reshape(-1, 1)
         Xc = np.column_stack([np.ones_like(x), covars])
         rx = x - Xc @ lstsq(Xc, x, rcond=None)[0]
         ry = y - Xc @ lstsq(Xc, y, rcond=None)[0]
-        r, p = stats.pearsonr(rx, ry)
-        return float(r), float(p)
+        r = float(np.corrcoef(rx, ry)[0, 1])
+        dfree = len(x) - covars.shape[1] - 2
+        if not np.isfinite(r) or dfree <= 0:
+            return r, float("nan")
+        t = r * np.sqrt(dfree / (1.0 - r * r))
+        p = float(2.0 * stats.t.sf(abs(t), dfree))
+        return r, p
 
 
 def permutation_test(x: np.ndarray, y: np.ndarray, statistic=np.mean,

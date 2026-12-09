@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import plot_style as ps  # noqa: E402
 
-OUT = HERE.parent / "paper" / "figures" / "figure00_sample_flow.png"
+OUT = HERE.parent / "paper" / "figures" / "fig01_sample_flow.png"
 ps.apply_global_style(fontsize=8.5)
 plt.rcParams["axes.grid"] = False
 
@@ -98,15 +98,15 @@ def main() -> None:
     lanes = [
         {"x0": 0.25, "title": "6-target sequence learning (seq6)",
          "avail": 690, "files": 690, "excl": 310, "feat": 380, "final": 380,
-         "mf": "248 M / 132 F", "age": "median age 7.4 y (5.0–12.9)",
+         "mf": "248 M / 132 F", "age": "age 7.3 ± 1.1 y (5.0–12.9)",
          "cmp": ("Age: Mann–Whitney p = .83, n.s.\n"
                  "Sex: Fisher p = .69, n.s.\n"
                  "No differential attrition by age or sex.")},
         {"x0": 5.15, "title": "8-target sequence learning (seq8)",
          "avail": 1198, "files": 1198, "excl": 666, "feat": 532, "final": 532,
-         "mf": "365 M / 167 F", "age": "median age 11.3 y (8.2–20.3)",
+         "mf": "365 M / 167 F", "age": "age 11.9 ± 2.5 y (8.2–20.3)",
          "cmp": ("Age: Mann–Whitney p < .001; excluded older\n"
-                 "(median 12.1 vs 11.3 y; CL = 0.58)\n"
+                 "(median 12.1 vs 11.3 y; Cliff's δ = 0.58)\n"
                  "Sex: Fisher p = .058, n.s. (FDR q = .12)")},
     ]
     fig, ax = plt.subplots(figsize=(7.6, 7.4))
@@ -125,10 +125,6 @@ def main() -> None:
             "epochs after artifact cleaning;\nmissing rest or task recording. "
             "Final analysis sample equals the feature-complete sample (no analysis-stage drops).",
             ha="left", va="top", fontsize=7.2, color=ps.C_TEXT_LIGHT, linespacing=1.5)
-    ax.text(0.25, 1.75,
-            "Counts recomputed from current participants.tsv (R1–R9). An earlier pipeline "
-            "preflight listed 1,200 seq8 candidates; the current table gives 1,198 (R3 −1, R5 −1).",
-            ha="left", va="top", fontsize=7.2, color=ps.C_TEXT_LIGHT)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=300)

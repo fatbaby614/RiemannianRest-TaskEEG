@@ -55,8 +55,8 @@ SEQ_LABEL = {"seq6": "6-target (seq6, n = 380)",
              "seq8": "8-target (seq8, n = 532)"}
 
 plt.rcParams.update({
-    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
-    "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
+    "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8,
+    "legend.fontsize": 7, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
     "axes.spines.top": False, "axes.spines.right": False,
     "figure.dpi": 300, "savefig.dpi": 300, "savefig.bbox": "tight",
     "font.family": "sans-serif",
@@ -82,8 +82,8 @@ def main():
     primary = {s: pd.read_csv(ANALYSIS_DIR / f"mss_per_subject_{s}.csv")
                for s in ["seq6", "seq8"]}
 
-    fig = plt.figure(figsize=(13.6, 8.4))
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 1.0, 1.15], hspace=0.42,
+    fig = plt.figure(figsize=(7.09, 7.2))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 1.0, 1.15], hspace=0.46,
                           wspace=0.26)
 
     # ── Panel A：分层 MSS 分布（open vs closed） ────────────────────────
@@ -100,6 +100,7 @@ def main():
         offsets[(seq, "open")] = base + si * (2 * w + gap_in + gap_grp)
         offsets[(seq, "closed")] = offsets[(seq, "open")] + w + gap_in
 
+    med_marks = []
     for si, seq in enumerate(seqs):
         d = eyes[seq]
         for b, band in enumerate(BANDS):
@@ -119,24 +120,33 @@ def main():
                 for key in ("whiskers", "caps"):
                     for artist in bp[key]:
                         artist.set_color(color)
-                axA.text(pos, np.percentile(v, 99), f"{np.median(v):.1f}",
-                         ha="center", va="bottom", fontsize=5.8,
-                         color="#333333")
+                med_marks.append((pos, float(np.median(v))))
     axA.set_xticks(xpos)
     axA.set_xticklabels([BAND_LABELS[b] for b in BANDS])
     axA.set_ylabel("MSS (AIRD units)")
-    axA.set_title("(A) Stratified MSS by eye state "
-                  "(each band: seq6 open/closed, then seq8 open/closed; "
-                  "numbers above boxes are medians)", fontsize=9.5, pad=18)
+    axA.set_title("(A) MSS by eye state and cohort", fontsize=8.5, pad=6)
     axA.set_xlim(-0.6, len(BANDS) - 0.4)
-    axA.set_ylim(top=axA.get_ylim()[1] * 1.22)
+    axA.set_ylim(top=axA.get_ylim()[1] * 1.10)
+    # 中位数标签统一置于面板顶部固定高度（原随各 band 99 分位浮动，参差难读）
+    y_lbl = axA.get_ylim()[1]
+    for pos, med in med_marks:
+        axA.text(pos, y_lbl, f"{med:.1f}", ha="center", va="top",
+                 fontsize=5.5, color="#333333")
+    # 队列分组标签：每 band 内左半区 seq6、右半区 seq8
+    for b in range(len(BANDS)):
+        for si, seq in enumerate(seqs):
+            half_center = xpos[b] + offsets[(seq, "open")] + (w + gap_in) / 2
+            axA.text(half_center, -0.115, seq,
+                     transform=axA.get_xaxis_transform(),
+                     ha="center", va="top", fontsize=6, fontweight="bold",
+                     color=COHORT_COLORS[seq])
+    axA.set_xlim(-0.6, len(BANDS) - 0.4)
     handles = [plt.Rectangle((0, 0), 1, 1, facecolor=C_OPEN, alpha=0.55,
                              edgecolor=C_OPEN),
                plt.Rectangle((0, 0), 1, 1, facecolor=C_CLOSED, alpha=0.55,
                              edgecolor=C_CLOSED)]
     axA.legend(handles, ["eyes open", "eyes closed"], ncol=2,
-               loc="lower left", bbox_to_anchor=(-0.005, 1.005),
-               frameon=False)
+               loc="upper right", frameon=False, fontsize=7)
 
     # ── Panel B：个体内相对差异 ──────────────────────────────────────────
     axB = fig.add_subplot(gs[1, :])
@@ -162,22 +172,22 @@ def main():
     axB.set_xticks(xpos)
     axB.set_xticklabels([BAND_LABELS[b] for b in BANDS])
     axB.set_ylabel("Within-participant\nrelative difference (%)")
-    axB.set_title("(B) Within-participant relative open-closed difference "
-                  "$2|o-c|/(o+c)$, medians per band", fontsize=9.5)
+    axB.set_title("(B) Within-participant relative open$-$closed difference",
+                  fontsize=8.5)
     axB.set_ylim(0, max(16, axB.get_ylim()[1]))
     handles = [plt.Rectangle((0, 0), 1, 1, facecolor=COHORT_COLORS["seq6"],
                              alpha=0.85),
                plt.Rectangle((0, 0), 1, 1, facecolor=COHORT_COLORS["seq8"],
                              alpha=0.85)]
-    axB.legend(handles, [SEQ_LABEL["seq6"], SEQ_LABEL["seq8"]], ncol=2,
-               loc="upper right", frameon=False)
+    axB.legend(handles, [SEQ_LABEL["seq6"], SEQ_LABEL["seq8"]], ncol=1,
+               loc="upper left", frameon=False)  # 单列+左上：双列宽度会压 Alpha 13.4% 标签
 
-    # ── Panel C：条件间相关散点 ──────────────────────────────────────────
+    # ── Panel C/D：条件间相关散点 ────────────────────────────────────────
     axC1 = fig.add_subplot(gs[2, 0])
     axC2 = fig.add_subplot(gs[2, 1])
     from scipy.stats import spearmanr
 
-    for seq, ax in [("seq8", axC1), ("seq6", axC2)]:
+    for seq, ax, letter in [("seq8", axC1, "C"), ("seq6", axC2, "D")]:
         d = eyes[seq]
         prim = primary[seq]
         m = prim.merge(d, on="subject_id", how="inner")
@@ -189,21 +199,18 @@ def main():
             if len(x) < 5:
                 continue
             rho, p = spearmanr(x, y)
-            ax.scatter(x, y, s=7, alpha=0.35, color=C_DATA,
+            ax.scatter(x, y, s=5, alpha=0.35, color=C_DATA,
                        linewidths=0)
             lim = [min(x.min(), y.min()), max(x.max(), y.max())]
             ax.plot(lim, lim, color="#999999", lw=0.8, ls="--", zorder=0)
             ax.text(0.04, 0.95 - 0.075 * b,
                     f"{BAND_LABELS[band]}: $\\rho$={rho:.2f}",
-                    transform=ax.transAxes, fontsize=6.6, va="top")
+                    transform=ax.transAxes, fontsize=6.0, va="top")
         ax.set_xlabel("Primary (pooled) MSS")
         ax.set_ylabel("Eyes-closed MSS")
-        ax.set_title(f"(C) {SEQ_LABEL[seq]}: primary vs eyes-closed",
-                     fontsize=9)
+        ax.set_title(f"({letter}) {SEQ_LABEL[seq]}: primary vs eyes-closed",
+                     fontsize=8)
 
-    fig.suptitle("Eye-state sensitivity of the rest-to-task Riemannian "
-                 "displacement (primary analysis rests on the eyes-closed "
-                 "segments)", fontsize=11)
     out = PAPER_FIG_DIR / "fig12_eye_state_sensitivity.png"
     fig.savefig(out, facecolor="white")
     fig.savefig(out.with_suffix(".pdf"), facecolor="white")  # 矢量 PDF

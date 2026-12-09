@@ -58,7 +58,10 @@ PROJECT_ROOT = CODE_DIR.parent
 # ── Output directories ──────────────────────────────────────────────────────
 # 全部输出统一在 results/ 下，按子目录区分用途
 RESULTS_DIR = PROJECT_ROOT / "results"
-ANALYSIS_DIR = RESULTS_DIR / "analysis"
+# 权威口径：analysis_v2（corr 修正）。旧 results/analysis 已归档至
+# results/archive_superseded_20261120/，不得再作为默认读写位置——此前默认
+# 指向过期目录，曾导致图件 Spearman 与正文 Table 1 矛盾（另见 step27 注释）。
+ANALYSIS_DIR = RESULTS_DIR / "analysis_v2"
 _env_an = os.environ.get("HBN_ANALYSIS_DIR")
 if _env_an:
     ANALYSIS_DIR = Path(_env_an)

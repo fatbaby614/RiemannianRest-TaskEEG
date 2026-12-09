@@ -99,13 +99,22 @@ def boxcox_blom(x: np.ndarray) -> np.ndarray:
 
 
 def partial_corr(y, x, covars: pd.DataFrame) -> tuple:
-    """partial correlation of y,x controlling covars (residual method)."""
+    """partial correlation of y,x controlling covars (residual method).
+
+    p 值按偏相关自由度 t 分布：df = n - k - 2（k = 协变量数）。
+    修订（2026-12-09，执行清单 2.2）：旧版直接 pearsonr（df = n-2，未扣 k）。
+    """
     import statsmodels.api as sm
     Xc = sm.add_constant(covars.astype(float).values)
     ry = sm.OLS(np.asarray(y, float), Xc).fit().resid
     rx = sm.OLS(np.asarray(x, float), Xc).fit().resid
-    r, p = sps.pearsonr(ry, rx)
-    return float(r), float(p)
+    r = float(np.corrcoef(ry, rx)[0, 1])
+    dfree = len(ry) - Xc.shape[1] - 1  # n - (k+1) - 1 = n - k - 2
+    if not np.isfinite(r) or dfree <= 0:
+        return r, float("nan")
+    t = r * np.sqrt(dfree / (1.0 - r * r))
+    p = float(2.0 * sps.t.sf(abs(t), dfree))
+    return r, p
 
 
 # ════════════════════════════════════════════════════════════════════

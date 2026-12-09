@@ -361,19 +361,18 @@ def condition_module() -> None:
                 hit = np.array([s in want for s in ids])
                 if not hit.any():
                     continue
-                cov = np.asarray(d["covmats"])[hit]        # (m,5,P,P)
-            ev = np.linalg.eigvalsh(0.5 * (cov + np.swapaxes(cov, 2, 3)))  # (m,5,P)
-            lmin_raw, lmax = ev[..., 0], ev[..., -1]
-            lmin_reg = np.clip(lmin_raw, 1e-10, None)
-            for b, band in enumerate(BAND_ORDER):
-                cr = lmax[:, b] / np.clip(lmin_raw[:, b], 1e-300, None)
-                cg = lmax[:, b] / lmin_reg[:, b]
-                for v in cr:
-                    recs.append({"task": label, "band": band, "kind": "raw",
-                                 "cond": float(v)})
-                for v in cg:
-                    recs.append({"task": label, "band": band, "kind": "regularized",
-                                 "cond": float(v)})
+                # 裁定（第二轮修订）：条件数 κ 必须与主分析同口径，即在 correlation
+                # matrix（corr flavor）上计算，而非原始收缩协方差。旧版在此直接对
+                # d["covmats"]（未转 corr）取特征值，并对 lmin 做绝对 1e-10 截断，
+                # 产生 1e-90 级的物理不可能 min κ 与无法复现正文的区间。
+                corr = apply_flavor(np.asarray(d["covmats"])[hit], "corr")  # (m,5,P,P)
+                ev = np.linalg.eigvalsh(corr)                                # (m,5,P)
+                lmin, lmax = ev[..., 0], ev[..., -1]
+                for b, band in enumerate(BAND_ORDER):
+                    kap = lmax[:, b] / np.maximum(lmin[:, b], 1e-300)
+                    for v in kap:
+                        recs.append({"task": label, "band": band, "kind": "corr",
+                                     "cond": float(v)})
             logger.info(f"{label} R{r}: {hit.sum()} subj done")
     df = pd.DataFrame(recs)
     summ = df.groupby(["task", "band", "kind"])["cond"].agg(
